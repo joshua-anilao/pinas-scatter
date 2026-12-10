@@ -84,9 +84,15 @@
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => g.addEventListener(ev, () => { if (WB.soundOn) silent(); }, true));
   // out of focus (other browser tab, other site tab, app switch): all game audio stops; it comes back when the player returns (Josh, Dec 10)
   const setAway = v => { away = v; if (v) { if (B.ctx && B.ctx.state === 'running') B.ctx.suspend().catch(() => {}); if (SIL) SIL.pause(); } else { wake(); if (SIL && WB.soundOn) SIL.play().catch(() => {}); } };
-  document.addEventListener('visibilitychange', () => setAway(document.hidden)); g.addEventListener('blur', () => setAway(true)); g.addEventListener('focus', () => setAway(document.hidden));
-  g.addEventListener('pagehide', () => setAway(true)); g.addEventListener('pageshow', () => setAway(document.hidden));
-  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => g.addEventListener(ev, () => { if (away && !document.hidden) setAway(false); }, true)); WB._audioAway = () => away;
+  /* iPhone (Josh, Dec 10 8:49 PM: "audio pauses sometimes out of nowhere"): iOS fires window blur while the game is still on screen (inside the site's Play
+     tab or the artifact frame), and the sound then stayed off until the next tap. On touch phones blur is ignored; the game counts as away only when the page
+     is hidden or the game frame is off screen (IntersectionObserver also catches the site switching to another tab). Desktop keeps the blur rule. */
+  const touch = ('ontouchstart' in g) || (g.matchMedia && g.matchMedia('(pointer:coarse)').matches); let inView = true;
+  const awayNow = () => document.hidden || !inView;
+  try { if (g.IntersectionObserver) new IntersectionObserver(es => { const e = es[es.length - 1]; inView = e.isIntersecting || e.intersectionRatio > 0; if (!inView) setAway(true); else if (!document.hidden && (touch || document.hasFocus())) setAway(false); }).observe(document.documentElement); } catch (e) {}
+  document.addEventListener('visibilitychange', () => setAway(awayNow())); g.addEventListener('blur', () => { if (!touch) setAway(true); }); g.addEventListener('focus', () => setAway(awayNow()));
+  g.addEventListener('pagehide', () => setAway(true)); g.addEventListener('pageshow', () => setAway(awayNow()));
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => g.addEventListener(ev, () => { if (away && !awayNow()) setAway(false); }, true)); WB._audioAway = () => away;
   let away = false; const wake = () => { if (B.ctx && B.want && !away && B.ctx.state !== 'running' && !document.hidden) { const p = B.ctx.resume(); if (p && p.catch) p.catch(() => {}); } };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => g.addEventListener(ev, wake, true)); document.addEventListener('visibilitychange', wake); setInterval(wake, 1000);
   // host cheer on a made match: random line, never the same twice in a row, never over itself
