@@ -11,6 +11,15 @@
     plate: { vals: ['∞', 'x1', 'x2'], old: ['∞', 'x1', 'x2'], p: 1, glow: 0, fs: false, pos: 0 }, idx: 0 };
   const sleep = ms => new Promise(r => setTimeout(r, S.turbo ? ms * 0.55 : ms));
   const ease = { out: t => 1 - Math.pow(1 - t, 3), back: t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); } };
+  /* column landing (Josh, Dec 13: "a short bounce back as the column lands, more juicy"): the symbols drop in at reel speed, land on their slot, then bounce twice (see below),
+     spring back up a little above it and settle. Amounts are in pixels, so a long turbo drop bounces the same as a short one. */
+  // Josh, Dec 13 6:12 PM: two bounces, the second one lower, like a ball: land on the slot, hop up h1 px, land, hop up h2 px, land and rest
+  const landEase = (dist, h1 = 9, h2 = 3.5) => { const a = h1 / Math.max(1, dist), b = h2 / Math.max(1, dist), arc = x => 4 * x * (1 - x); return t => { if (t < .38) { const x = t / .38; return .55 * x + .45 * x * x; }
+    if (t < .72) return 1 - a * arc((t - .38) / .34); if (t < .93) return 1 - b * arc((t - .72) / .21); return 1; }; };
+  /* per piece, bottom first (tried Dec 13; Josh went back to the whole column, so the gap is 0 at both call sites; raise it to stagger again): a piece k rows above the bottom starts `gap` ms of travel higher, falls at the landing's entry speed, then runs the
+     same landing curve, so the column lands piece by piece from the bottom up. Returns the start offset (px above the slot), duration and easing for tween(). */
+  const landPiece = (dist, dur, k, gap) => { const L = landEase(dist), v = .55 * dist / (.4 * dur), pre = v * k * gap, D = dist + pre, T = dur + k * gap;
+    return { off: D, dur: T, fn: p => { const t = p * T; if (t < k * gap) return (v * t) / D; return 1 - dist * (1 - L((t - k * gap) / dur)) / D; } }; };
   const tweens = [];
   function tween(obj, props, dur, fn) { return new Promise(res => { const from = {}; for (const k in props) from[k] = obj[k]; tweens.push({ obj, from, props, t0: performance.now(), dur: S.turbo ? dur * .5 : dur, fn: fn || ease.out, res }); }); }
   WB.tween = tween;
@@ -82,7 +91,7 @@
       WB._aqFrame && WB._aqFrame(dt, now);
       // idle at 30 fps, full rate the moment anything moves (perf analysis, Dec 10): while the board just sits there only slow loops run (lights, bulbs, shimmer),
       // so every other frame is skipped; spins, cascades, wins, tweens, particles, host reactions and the 1.5 s after any tap all draw at full rate
-      const busyNow = S.busy || S.auto > 0 || tweens.length || particles.length || floaters.length || flyers.length || shake > 0 || cbanner || dimShown > 0 || dimOthers || now < (S.blinkUntil || 0) + 400 || now - (WB._lastInput || 0) < 1500 || (WB.host && WB.host.m && WB.host.m !== 'idle') || reelsSpin.some(r => r && r.on) || anticip.some(Boolean);
+      const busyNow = S.busy || S.auto > 0 || tweens.length || particles.length || floaters.length || flyers.length || shake > 0 || cbanner || dimShown > 0 || dimOthers || now < (S.blinkUntil || 0) + 400 || now < ((WB.art && WB.art._popUntil) || 0) || now - (WB._lastInput || 0) < 1500 || (WB.host && WB.host.m && WB.host.m !== 'idle') || reelsSpin.some(r => r && r.on) || anticip.some(Boolean);
       if ((WB.lite || WB.fxBusy || !busyNow) && now - _ld < 30) { requestAnimationFrame(frame); return; } _ld = now; _dc++; } // lite / under a win overlay: at most ~33 drawn frames a second, by time (never skip when the browser itself already runs slow) // fxBusy: a Big/Mega/Super overlay dims the game, so it is drawn at 30 fps underneath (the host clip is 24 fps, so she still moves the same)
     const _js0 = performance.now();
     if (WB.fullCover) { requestAnimationFrame(frame); return; } // a full screen clip covers the game: skip drawing it
@@ -104,7 +113,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(GX, GY, CELL * R, CELL * ROWS); ctx.clip();
     for (let r = 0; r < R; r++) {
       if (reelsSpin[r] && reelsSpin[r].on) { const rs = reelsSpin[r]; rs.off = (rs.off + (S.turbo ? 64 : 28)) % CELL;
-        for (let i = -1; i <= ROWS; i++) WB.skin.drawSymbol(ctx, rs.strip[(i + 1 + rs.idx) % rs.strip.length], GX + r * CELL, GY + i * CELL + rs.off, CELL, false, t);
+        for (let i = -1; i <= ROWS; i++) WB.skin.drawSymbol(ctx, rs.strip[(i + 1 + rs.idx) % rs.strip.length], GX + r * CELL, GY + i * CELL + rs.off, CELL, false, 0); /* t=0: blurred strip never starts a landing pop (it could eat the real one) */
         ctx.fillStyle = 'rgba(20,6,30,.28)'; ctx.fillRect(GX + r * CELL, GY, CELL, CELL * ROWS); if (Math.random() < .4) rs.idx = (rs.idx + 1) % rs.strip.length;
       } else for (const sp of board[r]) {
         if (sp.a <= .01) continue; const dim = (!sp.hl && dimShown > 0) ? 1 - .72 * dimShown : 1, sdim = (selCell && !(selCell.r === r && Math.round((sp.y - GY) / CELL) === selCell.y)) ? .35 : 1; ctx.globalAlpha = sp.a * dim * sdim;
@@ -145,9 +154,16 @@
       im.animate([{ transform: `translate(0,0) scale(${sc}) rotate(0deg)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${r}deg)`, opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).finished.then(() => im.remove(), () => im.remove()); } };
   // golden ripple that gets sucked into the gold spin (bet) button when a bet is taken: three rings shrink from wide to the coin
   WB.betSuck = () => { if (WB.lite) return; const bb = [$('spin'), $('autostop')].find(e => e && e.offsetWidth > 0), host = bb && (bb.offsetParent || bb.parentNode); if (!bb || !host) return; const cx = bb.offsetLeft + bb.offsetWidth / 2, cy = bb.offsetTop + bb.offsetHeight / 2;
-    for (let i = 0; i < 3; i++) { const r = document.createElement('div'); r.style.cssText = `position:absolute;left:${cx - 75}px;top:${cy - 75}px;width:150px;height:150px;border-radius:50%;box-sizing:border-box;border:3px solid #ffd45a;box-shadow:0 0 12px 2px rgba(255,200,60,.9),inset 0 0 10px rgba(255,220,120,.7);pointer-events:none;z-index:8;opacity:0`;
-      host.appendChild(r); r.animate([{ transform: 'scale(1.7)', opacity: 0 }, { opacity: .95, offset: .35 }, { transform: 'scale(.5)', opacity: 0 }], { duration: S.turbo ? 360 : 640, delay: i * (S.turbo ? 70 : 130), easing: 'ease-in', fill: 'both' }).finished.then(() => r.remove(), () => r.remove()); }
-    bb.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.8) drop-shadow(0 0 8px #ffd45a)', offset: .7 }, { filter: 'brightness(1)' }], { duration: S.turbo ? 420 : 760 }); };
+    /* press effect (Josh, Dec 13 8:24 PM): 3 gold rings, one after another, plus a soft glow, all spreading out from the button centre. Constant speed
+       (linear, never slows to a stop) and each one fades the whole way as it grows. Static ring/gradient pictures; only transform and opacity animate
+       (compositor), and every element removes itself when done. */
+    const tk = S.turbo ? .65 : 1;
+    const mk = (css, kf, du, dl) => { const e = document.createElement('div'); e.style.cssText = `position:absolute;left:${cx - 75}px;top:${cy - 75}px;width:150px;height:150px;border-radius:50%;pointer-events:none;z-index:8;opacity:0;${css}`; host.appendChild(e);
+      e.animate(kf, { duration: du * tk, delay: (dl || 0) * tk, easing: 'linear', fill: 'forwards' }).finished.then(() => e.remove(), () => e.remove()); };
+    mk('background:radial-gradient(circle,rgba(255,236,160,.85) 0%,rgba(255,200,70,.45) 38%,rgba(255,170,40,.12) 58%,rgba(255,170,40,0) 70%)', [{ transform: 'scale(.5)', opacity: .9 }, { transform: 'scale(2.2)', opacity: 0 }], 520);
+    const ring = 'box-sizing:border-box;border:3px solid #ffd45a;box-shadow:0 0 12px 2px rgba(255,200,60,.9),inset 0 0 10px rgba(255,220,120,.7)';
+    [0, 110, 220].forEach(dl => mk(ring, [{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(.75)', opacity: 1, offset: .1 }, { transform: 'scale(2.1)', opacity: 0 }], 560, dl));
+    bb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: .35 }, { transform: 'scale(1)' }], { duration: S.turbo ? 200 : 300, easing: 'ease-out' }); }; // quick pop; transform only (was an animated brightness filter, perf rule 7)
   // impact when the multiplier card lands on the win amount: a gold shockwave ring plus a white flash ring
   WB.impact = (x, y) => { const st = $('stage'); if (!st) return; [['#ffd45a', 0, 520, 2.6], ['#ffffff', 60, 420, 1.8]].forEach(([c, dl, du, to]) => { const r = document.createElement('div'); r.style.cssText = `position:absolute;left:${x - 50}px;top:${y - 50}px;width:100px;height:100px;border-radius:50%;box-sizing:border-box;border:4px solid ${c};box-shadow:0 0 16px 3px ${c};pointer-events:none;z-index:9;opacity:0`; st.appendChild(r);
     r.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: `scale(${to})`, opacity: 0 }], { duration: S.turbo ? du * .5 : du, delay: dl, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).finished.then(() => r.remove(), () => r.remove()); }); };
@@ -216,13 +232,29 @@
     $('turbo').classList.toggle('on', S.turbo); document.body.classList.toggle('fs', S.inFS); { const fn = $('fsn'), v = String(S.fsLeft); if (fn._v !== v) { fn._v = v; fn.innerHTML = WB.numHTML(v, 46); } }
     $('panel').classList.toggle('auto', S.auto > 0); { const ac = $('autocnt'), inf = S.auto > 1e8, v = inf ? '\u221e' : String(S.auto); if (ac._v !== v) { ac._v = v; ac.innerHTML = inf ? '<span class="inf">\u221e</span>' : WB.numHTML(v, v.length > 2 ? 40 : 52); } if (!S.busy) document.body.classList.remove('stopping'); }
     for (const id of ['bm', 'bp', 'auto', 'betbtn']) $(id).classList.toggle('dis', S.busy || S.auto > 0);
-    $('spin').classList.toggle('go', S.busy); $('spin').classList.toggle('dim', S.busy);
+    $('spin').classList.toggle('go', S.busy); $('spin').classList.toggle('dim', S.busy); WB.spinBtnRate && WB.spinBtnRate();
     $('snico').textContent = WB.soundOn ? '♪' : '✕';
   }
-  WB.hud = hud;
+  WB.hud = hud; WB._board = () => board; // for tests
+  /* spin button arrows + ring glow (Josh, Dec 13): one endless rotation each (Web Animations, transform only); speed changes keep the current angle.
+     Arrows: 1 turn / 4 s idle (Josh Dec 13 8:19 PM: idle 50% slower), 0.45 s while reels spin, 0.225 s turbo (unchanged). Glow always turns 2x as fast as the arrows (Josh, Dec 13 8:08 PM).
+     Speeding up is instant, from the moment the button is pressed (Josh: no delay); slowing down eases over 0.3 s. */
+  { const ar = $('sarw'), gl = $('sglow'); const turn = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }];
+    const aA = ar && ar.animate ? ar.animate(turn, { duration: 4000, iterations: Infinity }) : null, gA = gl && gl.animate ? gl.animate(turn, { duration: 2000, iterations: Infinity }) : null;
+    let key = '', rampT = 0;
+    const setR = r => { aA.playbackRate = r; if (gA) gA.playbackRate = r; };
+    const target = busy => busy ? (S.turbo ? 17.8 : 8.9) : 1;
+    WB.spinBtnRate = force => { if (!aA) return; const busy = force || S.busy, k = (busy ? 1 : 0) + '|' + (S.turbo ? 1 : 0); if (k === key) return; key = k;
+      const t = target(busy), r0 = aA.playbackRate, my = ++rampT; if (t >= r0) { setR(t); return; } // faster: at once
+      [1, 2, 3, 4, 5, 6].forEach(i => setTimeout(() => { if (my === rampT) setR(r0 + (t - r0) * i / 6); }, i * 50)); };
+    $('spin').addEventListener('pointerdown', () => { if (S.busy || S.auto) return; WB.spinBtnRate(true); setTimeout(() => { key = ''; WB.spinBtnRate(); }, 700); }); // revs up on touch; settles back if no spin started
+    WB._spinBtnAnims = () => [aA, gA]; // for tests
+  }
   // pressed-button shine
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine'); }, true);
 
+  // scatter land sound: art.js plays it on the first frame of that column's scatter pop (so sound and picture match); fallback after 700 ms if no pop was drawn
+  const scatSnd = r => { const A = WB.art, xk = Math.round(GX + r * CELL); (A._sndCol = A._sndCol || {})[xk] = 1; setTimeout(() => { if (A._sndCol[xk]) { A._sndCol[xk] = 0; WB.sfx.scatter(); } }, 700); };
   async function spinReels(rec) {
     if (S.turbo) { // turbo (from video): the whole board slides down as one block, new board drops in from above, all reels together
       WB.sfx.spin(); S.stopReq = false; const H4 = CELL * ROWS, ps = [], olds = [], news = [];
@@ -230,25 +262,25 @@
         olds[r] = board[r] || []; news[r] = [];
         for (let y = 0; y < ROWS; y++) { const c = rec.initial[r][y]; const sp = sprite(c.sym, c.gold, r, y); sp.y = GY + (y - ROWS) * CELL; news[r].push(sp); }
         olds[r].forEach(sp => { sp.hl = 0; ps.push(tween(sp, { y: sp.y + H4 }, 700, ease.back)); });
-        news[r].forEach((sp, y) => ps.push(tween(sp, { y: GY + y * CELL }, 700, ease.back)));
+        news[r].forEach((sp, y) => { const lp = landPiece(H4, 640, ROWS - 1 - y, 0); sp.y = GY + y * CELL - lp.off; ps.push(tween(sp, { y: GY + y * CELL }, lp.dur, lp.fn)); });
         board[r] = olds[r].concat(news[r]);
       }
-      WB.sfx.stop(0); await Promise.all(ps); for (let r = 0; r < R; r++) board[r] = news[r];
-      let sc = 0; for (let r = 0; r < R; r++) sc += rec.initial[r].filter(c => c.sym === WB.cfg.scatter).length; if (sc) { WB.sfx.scatter(); WB.sfx.scatterCount && WB.sfx.scatterCount(Math.min(sc, 3), false); }
+      WB.sfx.stop(0); rec.initial.forEach((col, r) => { if (col.some(c => c.sym === WB.cfg.scatter)) scatSnd(r); }); await Promise.all(ps); for (let r = 0; r < R; r++) board[r] = news[r];
+      let sc = 0; for (let r = 0; r < R; r++) sc += rec.initial[r].filter(c => c.sym === WB.cfg.scatter).length; if (sc) { WB.sfx.scatterCount && WB.sfx.scatterCount(Math.min(sc, 3), false); }
       return;
     }
     const syms = WB.cfg.symbols.concat([WB.cfg.scatter]); const strip = Array.from({ length: 24 }, () => syms[Math.floor(Math.random() * syms.length)]);
     for (let r = 0; r < R; r++) reelsSpin[r] = { on: true, off: 0, idx: Math.floor(Math.random() * 20), strip };
-    WB.sfx.spin(); S.stopReq = false; const scatPer = rec.initial.map(col => col.filter(c => c.sym === WB.cfg.scatter).length); let have = 0;
+    WB.sfx.spin(); S.stopReq = false; let lastLand = null; const scatPer = rec.initial.map(col => col.filter(c => c.sym === WB.cfg.scatter).length); let have = 0;
     for (let r = 0; r < R; r++) {
       const antic = !S.turbo && !S.inFS && have >= WB.cfg.freeSpins.trigger - 1 && have < WB.cfg.freeSpins.trigger; // no near-miss slowdown in turbo
       if (antic && !S.stopReq) for (let k = r; k < R; k++) anticip[k] = true;
       await new Promise(res => setTimeout(res, S.stopReq ? 40 : (S.turbo ? (r === 0 ? 340 : 0) : (r === 0 ? 700 : 230)) + (antic && !S.stopReq ? (S.turbo ? 200 : 800) : 0)));
       reelsSpin[r].on = false; anticip[r] = false;
-      for (let y = 0; y < ROWS; y++) { const c = rec.initial[r][y]; const sp = sprite(c.sym, c.gold, r, y); sp.y -= 26; board[r][y] = sp; tween(sp, { y: GY + y * CELL }, 170, ease.back); }
-      WB.sfx.stop(r); have += scatPer[r]; if (scatPer[r]) { burst(GX + r * CELL + 50, GY + CELL, '#7cf7ff', 10); WB.sfx.scatter(); WB.sfx.scatterCount && WB.sfx.scatterCount(have, r < R - 1); }
+      for (let y = 0; y < ROWS; y++) { const c = rec.initial[r][y]; const sp = sprite(c.sym, c.gold, r, y), lp = landPiece(40, 300, ROWS - 1 - y, 0); sp.y = GY + y * CELL - lp.off; board[r][y] = sp; const pr = tween(sp, { y: GY + y * CELL }, lp.dur, lp.fn); if (y === 0) lastLand = pr; }
+      WB.sfx.stop(r); have += scatPer[r]; if (scatPer[r]) { scatSnd(r); setTimeout(() => burst(GX + r * CELL + 50, GY + CELL, '#7cf7ff', 10), 300 * .38 + WB.art.popDelay); /* land sound + sparkle on the scatter's pop, not on reel release (Josh, Dec 13 8:43 PM) */ WB.sfx.scatterCount && WB.sfx.scatterCount(have, r < R - 1); }
     }
-    for (let k = 0; k < R; k++) anticip[k] = false; WB.sfx.scatterCount && WB.sfx.scatterCount(0); await sleep(180);
+    for (let k = 0; k < R; k++) anticip[k] = false; WB.sfx.scatterCount && WB.sfx.scatterCount(0); await Promise.race([lastLand || 0, sleep(400)]); await sleep(40); // wins start once the last column has finished bouncing
   }
 
   // Step win sequence: money pops at the centre (gold) -> multiplier (if > x1) flies in and the value counts up -> value flies into the banner, which then shows the running total.
@@ -257,7 +289,10 @@
   // safety net: outside a win sequence the win amount and multiplier card must never be on screen
   let inWin = false; setInterval(() => { if (inWin) return; const wp = $('winpop'), ch = $('multchip'); if (wp && wp.style.visibility !== 'hidden' && wp.innerHTML) { wp.getAnimations().forEach(a => a.cancel()); wp.style.opacity = 0; wp.style.visibility = 'hidden'; wp.innerHTML = ''; wp._s = ''; } if (ch && ch.style.display !== 'none' && ch.style.display) { ch.getAnimations().forEach(a => a.cancel()); ch.style.display = 'none'; } }, 1000);
   async function winSequence(baseMoney, finalMoney, mult, accTotal) {
-    const el = $('winpop'), chip = $('multchip'), show = x => { const s = cur + fmt(x); if (el._s !== s) { el._s = s; WB.numSet(el, s, Math.min(96, Math.floor(430 / (s.length * .8)))); } }, BOUNCE = 'cubic-bezier(.2,1.5,.35,1)', CX = 256, CY = 429, BY = 678;
+    const el = $('winpop'), chip = $('multchip'), show = x => { const s = cur + fmt(x); if (el._s !== s) { el._s = s; let inn = el.firstElementChild; if (!inn || inn.className !== 'wpi') { el.innerHTML = '<span class="wpi"></span>'; inn = el.firstElementChild;
+      // slow breathing scale while the amount is on screen (Josh, Dec 13 8:32 PM): its own inner layer so it never fights the pop / fly animations on #winpop; transform only
+      inn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }], { duration: 700, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); }
+      WB.numSet(inn, s, Math.min(96, Math.floor(430 / (s.length * .8)))); } }, BOUNCE = 'cubic-bezier(.2,1.5,.35,1)', CX = 256, CY = 429, BY = 678;
     inWin = true; el.style.visibility = 'visible'; show(baseMoney); el.style.opacity = 1;
     burst(CX, CY, '#ffd24a', 16); shake = Math.max(shake, 4); WB.sfx.reveal && WB.sfx.reveal(); WB.sfx.cheer && WB.sfx.cheer();
     el.animate([{ transform: 'translate(-50%,-50%) scale(.15) rotate(-5deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.3) rotate(2deg)', opacity: 1, offset: .6 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 }], { duration: D(340), easing: 'ease-out', fill: 'forwards' });
@@ -272,8 +307,8 @@
           // low-pass the measured hand path so the card glides with her hand instead of stepping with every video frame
           if (!sm) sm = [p.x, p.y, p.s]; else { sm[0] += (p.x - sm[0]) * .38; sm[1] += (p.y - sm[1]) * .38; sm[2] += (p.s - sm[2]) * .38; } last = [sm[0], sm[1]];
           chip.style.opacity = p.hide ? '0' : '1'; chip.style.transform = `translate(-50%,-50%) translate(${(sm[0] - CX).toFixed(1)}px,${(sm[1] - CY).toFixed(1)}px) scale(${sm[2].toFixed(2)})`; { const cut = (175 - (sm[0] - 43 * sm[2])) / sm[2]; chip.style.clipPath = cut > 0 ? `inset(0 0 0 ${cut.toFixed(1)}px)` : 'none'; } if (!(tk++ % 3)) burst(sm[0], sm[1], '#ffb347', 1); requestAnimationFrame(tick); }; tick(); });
-        const sx = last[0] - CX, ey = -70, sy = last[1] - CY, fk = []; for (let i = 0; i <= 14; i++) { const u = i / 14; fk.push({ transform: `translate(-50%,-50%) translate(${(sx * (1 - u)).toFixed(1)}px,${(sy + (ey - sy) * u * (1.5 - .5 * u)).toFixed(1)}px) scale(${(u < .9 ? (.92 - .1 * Math.sin(u * 3.1)) * (1.05 + .1 * u) : (1.05 + .1 * u) * (.92 + (u - .9) * 4.6)).toFixed(2)},${(u < .9 ? (1 + .28 * Math.sin(Math.min(1, u / .9) * 3.1)) * (1.05 + .1 * u) : (1.05 + .1 * u) * (1 - (u - .9) * 2.4)).toFixed(2)}) rotate(${(Math.sin(u * 9) * 5 * (1 - u)).toFixed(1)}deg)` }); }
-        WB.sfx.whoosh && WB.sfx.whoosh(); const fdur = D(420), ftr = setInterval(() => { const u = Math.min(1, (performance.now() - ft0) / fdur), yy = sy + (ey - sy) * u * (1.5 - .5 * u); burst(CX + sx * (1 - u), CY + yy, '#ffb347', 2); burst(CX + sx * (1 - u) + (Math.random() - .5) * 16, CY + yy, '#fff2a8', 1); }, 30), ft0 = performance.now();
+        const sx = last[0] - CX, ey = -70, sy = last[1] - CY, fk = []; for (let i = 0; i <= 14; i++) { const u = i / 14; fk.push({ transform: `translate(-50%,-50%) translate(${(sx * (1 - u)).toFixed(1)}px,${(sy + (ey - sy) * u * (.45 + .55 * u)).toFixed(1)}px) scale(${(u < .9 ? (.92 - .1 * Math.sin(u * 3.1)) * (1.05 + .1 * u) : (1.05 + .1 * u) * (.92 + (u - .9) * 4.6)).toFixed(2)},${(u < .9 ? (1 + .28 * Math.sin(Math.min(1, u / .9) * 3.1)) * (1.05 + .1 * u) : (1.05 + .1 * u) * (1 - (u - .9) * 2.4)).toFixed(2)}) rotate(${(Math.sin(u * 9) * 5 * (1 - u)).toFixed(1)}deg)` }); }
+        WB.sfx.whoosh && WB.sfx.whoosh(); const fdur = D(300), ftr = setInterval(() => { const u = Math.min(1, (performance.now() - ft0) / fdur), yy = sy + (ey - sy) * u * (.45 + .55 * u); /* falls faster and speeds up into the amount, no slow-down at the end (Josh, Dec 13 8:38 PM: felt like it paused) */ burst(CX + sx * (1 - u), CY + yy, '#ffb347', 2); burst(CX + sx * (1 - u) + (Math.random() - .5) * 16, CY + yy, '#fff2a8', 1); }, 30), ft0 = performance.now();
         chip.style.opacity = '1'; chip.style.clipPath = 'none'; const fly = chip.animate(fk, { duration: fdur, easing: 'linear', fill: 'forwards' }); await fly.finished.catch(() => {}); clearInterval(ftr);
       } else {
       // stage 1: the chip leaves the wheel pointer and curves over to the host's hand. stage 2: he tosses it up, it arcs over and drops onto the win amount
@@ -286,8 +321,8 @@
       const d1 = D(480), tr1 = trailer(q1, d1);
       const f1 = chip.animate(frames(q1, u => .5 + .7 * Math.sin(Math.min(1, u * 1.2) * Math.PI / 2), u => 0, u => Math.min(1, .12 + u * 1.6)), { duration: d1, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
       await f1.finished.catch(() => {}); clearInterval(tr1); WB.sfx.chip && WB.sfx.chip(); burst(CX + H0[0], CY + H0[1], '#fff2a8', 10);
-      if (WB.host) { WB.host.toss(); } await sleep(150); WB.sfx.whoosh && WB.sfx.whoosh();
-      const fdur = D(780), ftrail = trailer(q2, fdur);
+      if (WB.host) { WB.host.toss(); } await sleep(60); WB.sfx.whoosh && WB.sfx.whoosh();
+      const fdur = D(560), ftrail = trailer(q2, fdur);
       const fly = chip.animate(frames(q2, u => 1.2 - u * .2, u => 0), { duration: fdur, easing: 'linear', fill: 'forwards' });
       await fly.finished.catch(() => {}); clearInterval(ftrail);
       }
@@ -375,12 +410,13 @@
   WB.buyFreeSpins = (qty) => { S.buyQueue = Math.max(0, (qty || 1) - 1); buyOne(); };   // quantity N = N bought rounds played back to back at the chosen bet
   WB.toast = toast;
   WB.spin = async function () {
+    const an = WB._autoNext; WB._autoNext = 0; // auto: the count drops when the next spin really starts (same frame as the press effect), not when the last one ends (Josh, Dec 13 9 PM)
     hideSymPop();
     if (S.busy) { S.stopReq = true; return; }
     if (S.balance < bet() && !S.force) { toast('Insufficient balance'); S.auto = 0; hud(); return; }
     const cost = (S.force && S.force.buy) ? r2(bet() * WB.cfg.featureBuy.costX) : bet();
     inWin = false; { const wp = $('winpop'), ch = $('multchip'); wp.getAnimations().forEach(a => a.cancel()); wp.style.opacity = 0; wp.classList.remove('boost'); wp.style.visibility = 'hidden'; wp.innerHTML = ''; wp._s = ''; ch.getAnimations().forEach(a => a.cancel()); ch.style.display = 'none'; } // clear any win text left from the last spin
-    S.busy = true; S.balance = r2(S.balance - cost); S.runWin = 0; S.spinNo++; WB.betSuck(); resumeTicker(); WB.host && WB.host.talk('spin', .22); hud();
+    S.busy = true; S.balance = r2(S.balance - cost); S.runWin = 0; S.spinNo++; if (an && S.auto > 1) S.auto--; WB.betSuck(); resumeTicker(); WB.host && WB.host.talk('spin', .22); hud();
     const opts = {}, fo = S.force; if (fo) { opts.forceGrid = fo.grid && fo.grid(); if (fo.retrig) opts.forceRetrig = fo.retrig(); S.force = null; }
     const round = fo && fo.round ? fo.round() : WB.playRound(WB.cfg, WB.rng, opts); S.lastRound = round; const b = bet();
     S.inFS = false; await playOne(round.main);
@@ -403,7 +439,7 @@
     if (round.totalX > 0 && !round.triggered) await celebrate(round.totalX, S.runWin);
     S.busy = false; hud();
     if (S.buyQueue > 0) { S.buyQueue--; setTimeout(buyOne, S.turbo ? 500 : 1100); return; }
-    if (S.auto > 0) { S.auto--; hud(); if (S.auto > 0 && S.balance >= bet()) setTimeout(WB.spin, S.turbo ? 580 : 500); else { S.auto = 0; hud(); } }
+    if (S.auto > 0) { if (S.auto > 1 && S.balance >= bet()) setTimeout(() => { if (S.auto > 1 && !S.busy) { WB._autoNext = 1; WB.spin(); } else if (!S.busy) { S.auto = 0; hud(); } }, S.turbo ? 580 : 500); else { S.auto = 0; hud(); } }
   };
   async function playOne2(rec) { await spinReels(rec); const t = await animateSteps(rec); if (t > 0) { bannerWin(t, true); WB.host && WB.host.talk('win', .35); await sleep(700); } else { resumeTicker(); WB.host && WB.host.talk('lose', .3); } WB.setBoard(rec.final); return t; }
   WB.state.fsRecovery = null;
@@ -411,7 +447,8 @@
   // controls
   $('spin').onclick = () => WB.spin(); $('autostop').onclick = () => { S.auto = 0; if (S.busy) { document.body.classList.add('stopping'); const iv = setInterval(() => { if (!S.busy) { document.body.classList.remove('stopping'); clearInterval(iv); } }, 120); } hud(); }; cv.onclick = e => { if (S.busy) { S.stopReq = true; hideSymPop(); return; } if (e.offsetY < 218 && e.offsetX > 200) { WB.host && WB.host.poke(); return; } symPop(e.offsetX, e.offsetY); };
   const steps = () => { const set = new Map(); for (const s of WB.betSizes) for (const l of WB.betLevels) { if (!WB.validCombo(s, l)) continue; const t = +(s * l * WB.baseBet).toFixed(2); if (!set.has(t) || s > set.get(t).s) set.set(t, { s, l }); } return [...set.entries()].sort((a, b) => a[0] - b[0]); };
-  function stepBet(d) { const arr = steps(); let i = arr.findIndex(a => a[0] === bet()); i = Math.max(0, Math.min(arr.length - 1, (i < 0 ? 0 : i) + d)); S.size = arr[i][1].s; S.level = arr[i][1].l; hud(); }
+  function stepBet(d) { const arr = steps(); let i = arr.findIndex(a => a[0] === bet()); i = Math.max(0, Math.min(arr.length - 1, (i < 0 ? 0 : i) + d)); S.size = arr[i][1].s; S.level = arr[i][1].l; hud();
+    if (d < 0 && i === 0) toast('Minimum bet reached'); else if (d > 0 && i === arr.length - 1) toast('Maximum bet reached'); } // Josh, Dec 13: say so at the bet limits
   $('bm').onclick = () => { if (!S.busy && !S.auto) stepBet(-1); }; $('bp').onclick = () => { if (!S.busy && !S.auto) stepBet(1); };
   $('turbo').onclick = () => { S.turbo = !S.turbo; toast(S.turbo ? 'Turbo Spin Enabled' : 'Turbo Spin Disabled'); hud(); };
   addEventListener('keydown', e => { if (e.code === 'Space' && $('splash').style.display === 'none') { e.preventDefault(); WB.spin(); } });

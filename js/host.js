@@ -294,7 +294,7 @@
     if (H.idleOk() && n - H.last > 14000) { H.last = n; H.say('Pindutin ang SPIN!', 1800); }
     // upload a video frame to the GPU only when the clip has a NEW frame (perf analysis, Dec 10: the 24 fps clip was uploaded 60 times a second).
     // requestVideoFrameCallback marks new frames where supported; a 120 ms safety net keeps her moving if a browser never calls it back
-    if (el.requestVideoFrameCallback && !el._rv) { el._rv = 1; el._nf = 1; const cb = () => { el._nf = 1; try { el.requestVideoFrameCallback(cb); } catch (e) {} }; try { el.requestVideoFrameCallback(cb); } catch (e) { el._rv = 0; } }
+    if (el.requestVideoFrameCallback && (!el._rv || (!el.paused && performance.now() - Math.max(el._rvT || 0, el._armT || 0) > 250))) { const gen = el._rvg = (el._rvg | 0) + 1; el._rv = 1; el._nf = 1; el._armT = performance.now(); const cb = () => { if (el._rvg !== gen) return; el._nf = 1; el._rvT = performance.now(); try { el.requestVideoFrameCallback(cb); } catch (e) {} }; try { el.requestVideoFrameCallback(cb); } catch (e) { el._rv = 0; } } // re-armed if Safari stops calling back (see winfx.js armRV)
     const fresh = el._rv ? (el._nf || (n - (V._upT || 0) > 120 && el.currentTime !== V.lastT)) : el.currentTime !== V.lastT;
     if (el.readyState >= 2 && (el !== V.lastEl || fresh)) { V.lastEl = el; V.lastT = el.currentTime; el._nf = 0; V._upT = n;
       if (V.gk && V.gk.lost && !V.gk.bad && (V.gkRe | 0) < 3) { V.gkRe = (V.gkRe | 0) + 1; V.gk.cv.remove(); V.gk = undefined; } // context lost later (iOS under memory pressure): rebuild it, the per-pixel CPU key is much slower

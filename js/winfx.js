@@ -104,10 +104,14 @@ html.wbv #wfx.t2 .rays.r2{opacity:.5;animation:wfxspin 11s linear infinite rever
   WB._wfxVid = () => vid; // for tests
   function mkStill(name) { WBV.get('assets/win/' + name + '.mp4'); const im = new Image(); im.src = 'assets/win/' + name + '.webp'; return { _still: im }; }
   let vid = null;
+  const armRV = v => { const gen = v._rvg = (v._rvg | 0) + 1; v._rv = 1; v._nf = 1; v._armT = performance.now(); const cb = () => { if (v._rvg !== gen) return; v._nf = 1; v._rvT = performance.now(); try { v.requestVideoFrameCallback(cb); } catch (e) {} }; try { v.requestVideoFrameCallback(cb); } catch (e) { v._rv = 0; } };
+  // iPhone (Josh, Dec 10 9:13 PM: win screens slow from the 2nd time on): Safari can stop calling requestVideoFrameCallback after the clip pauses or seeks, which left
+  // only the 120 ms safety net (about 8 frames a second). armRV re-arms on every play, and a playing clip with no callback for 250 ms is re-armed too.
+  const rvStalled = v => v._rv && !v.paused && performance.now() - Math.max(v._rvT || 0, v._armT || 0) > 250;
   function setClip(i) { const v = clips[TIER[i].clip]; [hcv0, wGK && wGK.cv].forEach(c => { if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }); if (vid && vid !== v) vid.pause();
     v._upT = performance.now(); // grace period for the stall check in drawHost
     if (WBV.on) { v._still = v['_st' + i]; v._drawn = -2; const st = i * curSEG; if (vid !== v || Math.abs(v.currentTime - st) > .3) { try { v.currentTime = st; } catch (e) {} } } else { try { v.currentTime = 0; } catch (e) {} }
-    vid = v; v.playbackRate = WBV.on ? 1 : (WB._fxRate || 1); const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    vid = v; v.playbackRate = WBV.on ? 1 : (WB._fxRate || 1); const p = v.play(); if (p && p.catch) p.catch(() => {}); if (v.requestVideoFrameCallback) armRV(v); }
 
   // ---- particles: peso bills, coins, confetti, firework sparks ----
   function emit(kind, n, sp) {
@@ -195,7 +199,7 @@ html.wbv #wfx.t2 .rays.r2{opacity:.5;animation:wfxspin 11s linear infinite rever
     if (!useVid && vid._drawn === tier) return; // still image: key once
     if (wGK && wGK.lost && !wGK.bad && (wGKre | 0) < 3) { wGKre = (wGKre | 0) + 1; wGK.cv.remove(); if (hcv !== hcv0) { hcv0.style.visibility = 'visible'; hcv = hcv0; } wGK = undefined; } // iOS dropped the WebGL context: make a new one instead of falling back to the slow per-pixel key for good
     if (useVid && wGK === undefined) { wGK = (WB && WB.lite === 2) ? null : WB.glKey(W2, H2); if (wGK) { wGK.cv.className = hcv0.className; wGK.cv.style.transformOrigin = hcv0.style.transformOrigin; wGK.cv.style.visibility = 'hidden'; hcv0.after(wGK.cv); } }
-    if (useVid && vid.requestVideoFrameCallback && !vid._rv) { vid._rv = 1; vid._nf = 1; const cb = () => { vid._nf = 1; try { vid.requestVideoFrameCallback(cb); } catch (e) {} }; try { vid.requestVideoFrameCallback(cb); } catch (e) { vid._rv = 0; } } // marks real new frames (perf, Dec 10)
+    if (useVid && vid.requestVideoFrameCallback && (!vid._rv || rvStalled(vid))) { WB._rvRearm = (WB._rvRearm | 0) + (vid._rv ? 1 : 0); armRV(vid); } // marks real new frames (perf, Dec 10)
     if (useVid && wGK && !wGK.lost && hcv === wGK.cv && vid._drawn === -1 && vid._lk === tier && (vid.currentTime === vid._lt || (vid._rv && !vid._nf && performance.now() - (vid._upT || 0) < 120))) return; // same video frame: nothing to redo
     if (useVid && wGK && !wGK.lost && wGK.draw(src, TIER[tier].k === 'm' ? 3 : 2, 0)) { vid._nf = 0; vid._lt = vid.currentTime; vid._lk = tier; vid._drawn = -1; vid._upT = performance.now(); if (hcv !== wGK.cv) { wGK.cv.style.visibility = 'visible'; hcv0.style.visibility = 'hidden'; hcv = wGK.cv; } return; } // GPU key: the WebGL canvas itself is shown, no copy
     if (hcv !== hcv0) { hcv0.style.visibility = 'visible'; if (wGK) wGK.cv.style.visibility = 'hidden'; hcv = hcv0; } // still image / CPU key draw on the 2D canvas

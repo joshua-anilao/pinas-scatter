@@ -1,6 +1,6 @@
 /* art.js - generated art pass (symbols, reel frame, bottom floor, buttons). Falls back to the code-drawn skin if an image is missing. */
 (function (g) {
-  const WB = g.WB = g.WB || {}, A = WB.art = { ok: false, useBorder: true }; // useBorder: gold sliced border (unlit studs) with the lights drawn in code
+  const WB = g.WB = g.WB || {}, A = WB.art = { ok: false, useBorder: true, popDelay: 70, popDur: 280 }; // popDelay/popDur: WILD/Scatter landing ping-pong (ms after touchdown / length) // useBorder: gold sliced border (unlit studs) with the lights drawn in code
   const base = 'assets/art/', syms = {}, imgs = {};
   const load = (src) => g.WB_loadImg ? g.WB_loadImg(src) : Object.assign(new Image(), { src }); // retries on error (index.html)
   ['A', 'K', 'Q', 'J', 'T', 'P1', 'P2', 'P3', 'P4', 'W', 'S'].forEach(id => syms[id] = load(base + 'sym/' + id + '.webp'));
@@ -18,11 +18,12 @@
       ctx.fillStyle = 'rgba(255,200,61,.18)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = `hsl(${42 + Math.sin(t / 200) * 6},100%,${58 + Math.sin(t / 150) * 8}%)`; ctx.shadowColor = '#ffc83d'; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
     }
     let rest = false;
-    if (id === 'W' || id === 'S') { // resting WILD / Scatter: one ping-pong scale-up when it lands; glow only while it is not moving
+    if (id === 'W' || id === 'S') { // resting WILD / Scatter: one ping-pong scale-up shortly after it lands; glow only while it is not moving
       const gy = A._gy || 236, cl = A._cell || 94, f = (y - gy) / cl, dist = Math.abs(f - Math.round(f));
       rest = dist < .03; A._land = A._land || {};
-      if (rest && t) { const k = id + '|' + Math.round(x) + '|' + Math.round(f); let e = A._land[k]; if (!e || t - e.seen > 120) e = A._land[k] = { t0: t }; e.seen = t;
-        const p = (t - e.t0) / 450; if (p >= 0 && p < 1) { const sc = 1 + .4 * Math.sin(Math.PI * p), cx2 = x + s / 2, cy2 = y + s / 2; ctx.translate(cx2, cy2); ctx.scale(sc, sc); ctx.translate(-cx2, -cy2); } }
+      if (rest && t) { const k = id + '|' + Math.round(x) + '|' + Math.round(f); let e = A._land[k]; if (!e || t - e.seen > 220) { e = A._land[k] = { t0: t }; A._popUntil = t + A.popDelay + A.popDur + 60; } e.seen = t;
+        const p = (t - e.t0 - A.popDelay) / A.popDur; /* short wait after it touches down, then a quick ping-pong (Josh Dec 13 8:43 PM); scatter-land sfx is timed to the same moment in game.js */ if (p >= 0 && !e.s) { e.s = 1; const xk = Math.round(x); if (id === 'S' && A._sndCol && A._sndCol[xk]) { A._sndCol[xk] = 0; if (t - (A._lastSnd || 0) > 80) { A._lastSnd = t; WB.sfx && WB.sfx.scatter(); } } } /* scatter land sound fires on the pop's first frame: always in sync with the picture */
+        if (p >= 0 && p < 1) { const sc = 1 + .4 * Math.sin(Math.PI * p), cx2 = x + s / 2, cy2 = y + s / 2; ctx.translate(cx2, cy2); ctx.scale(sc, sc); ctx.translate(-cx2, -cy2); } }
     }
     if (rest) { // soft pulsing glow behind WILD / Pinas-Scatter
       const cx = x + s / 2, cy = y + s / 2, pu = .92 + .08 * Math.sin((t || 0) / 280), r = s * .68 * pu, g = ctx.createRadialGradient(cx, cy, s * .08, cx, cy, r);
