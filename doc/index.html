@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinas-Scatter! iteration story</title>
+<meta name="claude:search" content="A process story of a slot game prototype made with Claude, from market research to mobile optimization, told in nine stages with a timeline, mockup sheets, character studies and short video clips. Reads like a project retrospective or a design diary for a Filipino game-show themed cascading slot.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm, honest production diary; facts with dates, Josh's words quoted, my readings marked.
+   IDEA: the game's own noontime-show stage: a run-of-show sheet with segment cards.
+   PICTURE: graybox vs final build side by side in the opening band, then a lane timeline of the 4 days.
+   COLOUR and TYPE: the game's royal blue field, show gold accent, flag red for warnings; Montserrat (the game's font) + Inter.
+   LAYOUT: blue opening band, full-width timeline, sticky section links, then 9 segment sections with text left and media grids. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fc,#0c1030);--card:light-dark(#fff,#151a45);--ink:light-dark(#141838,#eef0ff);--mut:light-dark(#555b80,#a9afd8);--line:light-dark(#dde0f0,#2a3070);--blue:#1d2b9a;--gold:#ffc83d;--red:#e63946;--q:light-dark(#fff6d8,#2a2a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}h3{font-size:19px;font-weight:600;margin-top:1.2em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.hero{background:radial-gradient(120% 90% at 80% 0%,#3a4be0 0%,#1d2b9a 45%,#0c1450 100%);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero p{color:#dfe3ff;max-width:60ch}.hero b{color:var(--gold)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair figure{margin:0}.pair img{width:100%;border-radius:14px;box-shadow:0 18px 40px #0008;display:block;cursor:zoom-in}
+.pair figcaption{font-size:13px;color:#cfd4ff;margin-top:6px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:22px}.facts div{font-size:14px;color:#cfd4ff}.facts b{display:block;font:800 26px Montserrat,sans-serif;color:var(--gold)}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--card);border-bottom:1px solid var(--line);white-space:nowrap}
+nav.scroll a:first-child{margin-left:auto}nav.scroll a:last-child{margin-right:auto}nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:99px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--gold);color:#141838;outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.tl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.days,.lane{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:10px}
+.lane{margin:6px 0}.lane span{font-size:13.5px}.track{position:relative;height:22px;background:light-dark(#eef0f8,#1c2258);border-radius:6px}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--c,#1d2b9a)}
+.mk{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--red);border-radius:2px}
+.ticks{position:relative;height:20px;font-size:12px;color:var(--mut)}.ticks i{position:absolute;font-style:normal;white-space:nowrap;border-left:1px solid var(--line);padding-left:4px;height:20px}
+.legend{font-size:13px;color:var(--mut);margin-top:10px}
+section.seg{border-top:1px solid var(--line)}
+.num{display:inline-block;font:800 14px Montserrat,sans-serif;background:var(--gold);color:#141838;border-radius:99px;padding:3px 12px;margin-bottom:10px}
+.when{color:var(--mut);font-size:14px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:start}
+.mind{background:var(--q);border-radius:12px;padding:14px 18px;margin:12px 0}.mind h3{margin-top:0}
+.mind q{font-style:italic}
+ul{padding-left:1.2em;margin:.3em 0}li{margin:.25em 0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+.gal figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gal img,.gal video{width:100%;display:block;background:#000}.gal img{cursor:zoom-in}
+.gal figcaption{font-size:13px;color:var(--mut);padding:8px 10px}
+.wide{grid-column:1/-1}
+.note{font-size:13.5px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:10px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}td.n{text-align:right;white-space:nowrap}
+a{color:light-dark(#1d2b9a,#9fb0ff)}
+#lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9;padding:20px;cursor:zoom-out}#lb img{max-width:100%;max-height:100%;border-radius:8px}
+.tools{background:#0c1450;color:#fff}.tools .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;align-items:start}.tools h2{color:var(--gold)}.tools p{color:#dfe3ff;margin:0}.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.tg div{background:#ffffff14;border:1px solid #ffffff22;border-radius:12px;padding:12px 14px;font-size:14.5px;color:#dfe3ff}.tg b{display:block;color:#fff;font:600 16px Montserrat,sans-serif;margin-bottom:2px}.tg .main{grid-column:1/-1;background:var(--gold);color:#141838;border:0}.tg .main b{color:#141838;font-size:20px}
+@media(max-width:800px){.tools .wrap{grid-template-columns:1fr}}
+.banner{position:relative;background:#0c1450;overflow:hidden}.banner>img.bg{display:block;width:100%;height:clamp(220px,34vw,420px);object-fit:cover;object-position:50% 35%}.banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c1450e6 0%,#0c145099 38%,#0c145000 65%),linear-gradient(0deg,#0c1450 0%,#0c145000 35%)}.banner .in{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 max(5vw,16px);max-width:1240px;margin:0 auto}.banner .logo{width:clamp(120px,17vw,200px);height:auto;filter:drop-shadow(0 8px 18px #0009)}.banner .tag{font:800 clamp(15px,2vw,22px)/1.2 Montserrat,sans-serif;color:var(--gold);text-shadow:0 2px 8px #000a;max-width:16em}.banner .sub{color:#dfe3ff;font-size:clamp(13px,1.5vw,16px);max-width:26em;text-shadow:0 1px 6px #000a}
+@media(max-width:600px){.banner:after{background:linear-gradient(0deg,#0c1450f2 0%,#0c145066 55%,#0c145000 80%)}.banner .in{justify-content:flex-end;padding-bottom:16px}.banner>img.bg{height:300px;object-position:62% 30%}}
+@media(min-width:1000px){body{padding-left:200px}nav.scroll{position:fixed;left:0;top:0;bottom:0;width:200px;z-index:6;flex-direction:column;justify-content:center;gap:0;padding:20px 14px 20px 22px;border:0;border-right:1px solid var(--line);white-space:normal;overflow-y:auto}
+nav.scroll:before{content:"";position:absolute;left:31px;top:calc(50% - var(--h,240px)/2);height:var(--h,240px);border-left:2px dotted light-dark(#b9bfe0,#3b4290)}
+nav.scroll a,nav.scroll a:first-child,nav.scroll a:last-child{margin:0;border:0;border-radius:8px;padding:8px 8px 8px 26px;position:relative;font-size:14px;color:var(--mut)}
+nav.scroll a:before{content:"";position:absolute;left:4px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);border:2px solid light-dark(#b9bfe0,#3b4290)}
+nav.scroll a.on{color:var(--ink);font-weight:600}nav.scroll a.on:before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px #ffc83d40}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:transparent;color:var(--ink)}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}nav.scroll a:before{transition:background .25s,border-color .25s,box-shadow .25s,transform .25s}nav.scroll a.on:before{transform:scale(1.25)}nav.scroll a{transition:color .25s}}
+.wl{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px}.wl li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 16px;margin:0}.wl b{display:block;font:600 17px Montserrat,sans-serif}.wl .lead{grid-column:1/-1;background:var(--gold);border-color:var(--gold)}.wl .lead b,.wl .lead span{color:#141838}.wl b.in{display:inline;font:600 15px Inter,sans-serif;color:var(--ink)}.wl span{line-height:1.55;color:var(--mut);font-size:15px}
+footer{color:var(--mut);font-size:13.5px}
+@media(max-width:800px){.hero .wrap,.cols{grid-template-columns:1fr}.days,.lane{grid-template-columns:96px minmax(0,1fr)}.lane span{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:transform .3s}.lane:hover .bar{transform:scaleY(1.25)}}
+</style></head><body>
+<div class="banner"><img class="bg" src="img/banner.jpg" alt="The Pinas-Scatter! host waving on a game-show stage with lights and a crowd"><div class="in"><img class="logo" src="img/logo.png" alt="Pinas-Scatter! logo"><div class="tag">Mas Pinas-sayang scatter para sa lahat!</div><div class="sub">A Filipino game-show slot · the making of</div></div></div>
+<section class="band why" id="why"><div class="wrap">
+ <h2>Why this game</h2>
+ <ul class="wl">
+  <li class="lead"><b>Super Ace-style rules</b><span>Players already know them, so there's nothing new to learn.</span></li>
+  <li><b>Owning the word "Scatter"</b><span>Filipino players already call slot games "scatter", and we found no game titled with the word. That's an opening. Adding "Pinas" makes it clearly local: Pinas-Scatter! is the Filipino slot game.</span></li>
+  <li><b>Wordplay for marketing</b><span>The name works in campaigns: <b class="in">PINAS-SAYA</b> (more fun) and <b class="in">PINAS-SWERTE</b> (more lucky).</span></li>
+  <li><b>A game show everyone knows</b><span>Filipino game shows are already familiar to the mass market. Contestants win cash on these shows, so winning money on the reels fits the story.</span></li>
+  <li><b>A host who plays along</b><span>The layout is close to Piñata Wins, a style players already see on the market. The twist is a host who is part of the game: she reacts to every spin, spins the wheel and cheers each win, so the game feels alive.</span></li>
+ </ul>
+</div></section>
+
+<section class="band tools" id="tools"><div class="wrap">
+ <div><h2>Made with Claude</h2><p>Claude did the research, theme ideas, writing, art direction, coding and testing. Josh directed every step and made the decisions.</p></div>
+ <div class="tg">
+  <div class="main"><b>Claude</b>Research, writing, planning, prototype code, testing and this log.</div>
+  <div><b>Game code (written by Claude)</b>HTML5, CSS and JavaScript, drawn on HTML5 Canvas with WebGL for the host video and Web Audio for sound.</div>
+  <div><b>Images (through Claude)</b>fal: Nano Banana 2.1 for mockups, characters, backgrounds and logos</div>
+  <div><b>Animation (through Claude)</b>fal image-to-video for the host and win clips</div>
+  <div><b>Music, sound and voice (through Claude)</b>fal: ElevenLabs music, sound effects and Tagalog voice lines</div>
+  <div><b>Checking</b>Claude played the game in a test browser and made the screenshots and clips on this page</div>
+ </div>
+</div></section>
+
+<header class="band hero"><div class="wrap">
+ <div>
+  <h1>From a grey box to a game show in four days</h1>
+  <p>How <b>Pinas-Scatter!</b> was made: a Filipino noontime game-show slot, built on the rules of the <b>Super Ace</b> series and <b>Super Ace Hula</b>. The old request log, sorted into nine stages.</p>
+  <div class="facts"><div><b>Dec 7, 8:49 PM</b>kickoff</div><div><b>Dec 10</b>playable on phones</div><div><b>60</b>mockup rounds</div></div>
+ </div>
+ <div class="pair">
+  <figure><img src="img/graybox.jpg" alt="Grey box build with simple shapes and a drawn male host"><figcaption>Grey box: simple shapes, first male host</figcaption></figure>
+  <figure><img src="img/final.jpg" alt="Final build with the Pinay host, prize wheel and 3D symbols"><figcaption>Final: same layout, real art</figcaption></figure>
+ </div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#why">Why</a><a href="#tools">Tools</a><a href="#tl">Timeline</a><a href="#s1">1 Research</a><a href="#s2">2 Themes</a><a href="#s3">3 Grey box</a><a href="#s4">4 Early characters</a><a href="#s5">5 Mascot</a><a href="#s6">6 Background</a><a href="#s7">7 Mechanics</a><a href="#s8">8 Sound</a><a href="#s9">9 Speed</a></nav>
+
+<section class="band" id="tl"><div class="wrap">
+ <h2>Four days, nine stages</h2>
+ <p class="note">When each stage was worked on (Manila time). Stages overlapped: the game came first, art was added as time allowed.</p>
+ <div class="tl" id="tlbox"></div>
+ 
+</div></section>
+
+<section class="band seg" id="s1"><div class="wrap">
+ <span class="num">1 · Market research</span><h2>Pick a reference Filipino players already know</h2>
+ <div class="when">Dec 7, 9:00 – 10:55 PM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>Compared popular cascade slots using the studios' official pages first.</li>
+   <li><b>Reference chosen: the Super Ace series and Super Ace Hula.</b></li>
+   <li>YouTube titles showed what players cheer for: small bet, big win, free spins, retriggers, "paldo".</li>
+   <li>A Buy Bonus was wanted from the start.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li>Pick rules Pinoy players already know.</li>
+   <li>Only use numbers with a real source: <q>never state things not backed by legit data</q>.</li></ul></div>
+ </div></div>
+</div></section>
+
+<section class="band seg" id="s2"><div class="wrap">
+ <span class="num">2 · Exploring themes</span><h2>Everyday Filipino life, tested in words first</h2>
+ <div class="when">Dec 7, 11:05 PM – Dec 8, 12:10 AM · name locked Dec 9, 12:30 PM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>5 rounds of written pitches before spending on any images: about 40 ideas.</li>
+   <li>Myths, Takatak Boys and Palayok were dropped.</li>
+   <li>Then cheap image mockups put the top themes side by side (below). They settled it on <b>Game Show</b>. The name <b>Pinas-Scatter!</b> and a Pinay host were locked on Dec 9.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li>Filipino flavour is the edge: sari-sari, fiesta, Pinoy games. <b>No gods, monsters or folklore.</b></li>
+   <li>The theme is a skin. The rules stay the reference's.</li>
+   <li>Keep the big wheel on top, but make it part of the story.</li>
+   <li>Party games must feel adult.</li></ul></div>
+ </div></div>
+<div class="gal">
+  <figure class="wide"><img src="img/b1.jpg" alt="Theme mockup test with five themes"><figcaption>Theme mockup test 1: Sari-Sari, Game Show, Videoke, Pageant, Live Selling, all in one style</figcaption></figure>
+  <figure class="wide"><img src="img/b2.jpg" alt="Theme mockup test in 3D style"><figcaption>Theme mockup test 2: Tindahan, Game Show, Videoke, Live Selling in a 3D animated style</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band seg" id="s3"><div class="wrap">
+ <span class="num">3 · Grey box prototype</span><h2>Copy every Super Ace rule first, with shapes for art</h2>
+ <div class="when">Dec 7, 11:30 PM – Dec 8, ~3 PM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>Copied every Super Ace rule first, with simple shapes in place of art.</li>
+   <li>Ran millions of test spins to check payouts.</li>
+   <li>Playing it found bugs: a free-spins round that paid 0, wrong turbo movement, a wrong free-spin count. All fixed.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li><q>Copy ALL features 1:1 so features can be swapped later.</q></li>
+   <li><b>Game first, art only if time and tokens remain.</b></li>
+   <li>Test it by playing, not just reading.</li></ul></div>
+ </div></div>
+ <div class="gal">
+  <figure><video src="vid/wildspread-ref.mp4" controls muted playsinline preload="metadata"></video><figcaption>Reference recording: Super Ace Hula</figcaption></figure>
+  <figure><img src="img/graybox.jpg" alt="Grey box build"><figcaption>Grey box look, recreated from today's build with the art switched off</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band seg" id="s4"><div class="wrap">
+ <span class="num">4 · Early character iterations</span><h2>Cheap image tests to find the look</h2>
+ <div class="when">Dec 8, 4:00 PM – Dec 9, 2:05 AM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>Round 1 tested 5 themes at once for about $0.33.</li>
+   <li>Round 2 tried a 3D animated style. After that, it was Game Show only.</li>
+   <li>The image tool kept ignoring layout moves, so the exact layout was set in the game instead.</li>
+   <li>Too many edits made the art blurry. A fresh high-resolution image fixed it.</li>
+   <li>The host was always an original character, never a real person.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li>Wheel on the left, host on the right, the active multiplier in focus.</li>
+   <li><q>Make it feel filipino using the colors</q>, then <q>no soft colors</q>.</li>
+   <li>The reels and the spin button stay the brightest things.</li>
+   <li>Quality counts: <q>it looks like shit</q> meant starting again clean.</li></ul></div>
+ </div></div>
+ <div class="gal">
+  <figure><img src="img/b3.jpg" alt="Wheel and host layout"><figcaption>Wheel left, host right, from Josh's sketch</figcaption></figure>
+  <figure><img src="img/collage.jpg" alt="Josh's collage"><figcaption>Josh's own layout collage</figcaption></figure>
+  <figure><img src="img/m1.jpg" alt="Repaint of collage"><figcaption>Repaint of his collage</figcaption></figure>
+  <figure class="wide"><img src="img/b15.jpg" alt="Filipino colour schemes"><figcaption>Filipino colour schemes</figcaption></figure>
+  <figure class="wide"><img src="img/b20.jpg" alt="Vibrant colours"><figcaption>"No soft colors"</figcaption></figure>
+  <figure class="wide"><img src="img/b21.jpg" alt="Host shirts"><figcaption>Host shirts</figcaption></figure>
+  <figure class="wide"><img src="img/b22.jpg" alt="Skin tone fix"><figcaption>Skin tone fix</figcaption></figure>
+  <figure><img src="img/ajak.jpg" alt="Blurry after many edits"><figcaption>Blurry after many edits</figcaption></figure>
+  <figure><img src="img/b41.jpg" alt="Layout on guide lines"><figcaption>Art placed on Josh's guide lines</figcaption></figure>
+  <figure><img src="img/logos2.jpg" alt="Logo tests"><figcaption>Logo tests</figcaption></figure>
+  <figure><img src="img/hostsheet.jpg" alt="Male host sheet"><figcaption>Male host sheet</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band seg" id="s5"><div class="wrap">
+ <span class="num">5 · Mascot study</span><h2>A Pinay host who reacts to the game</h2>
+ <div class="when">Dec 9, 2:30 AM – 6:00 PM · new clips Dec 10, 4:40 – 6:00 AM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>The male host became a woman in a flag-colour terno.</li>
+   <li>She was animated into short clips: idle, dance, turn the wheel, throw the bonus card, congrats.</li>
+   <li>She pulls the multiplier from the wheel and tosses it onto the win.</li>
+   <li>In the big win screens she drops the mic and dances.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li><q>Make it more mature, replace it with this girl, Pixar art style.</q></li>
+   <li>He timed her moves from his own build: spin 0.6 s, bonus 2 s, react 0.5 s.</li>
+   <li>Each win screen should feel bigger than the last.</li></ul></div>
+ </div></div>
+ <div class="gal">
+  <figure class="wide"><img src="img/b42.jpg" alt="New host"><figcaption>The new host (Dec 9). Josh loved it.</figcaption></figure>
+  <figure><img src="img/ct1.jpg" alt="Host turnaround"><figcaption>Turnaround</figcaption></figure>
+  <figure><img src="img/ct6.jpg" alt="Host on green"><figcaption>Base pose for all clips</figcaption></figure>
+  <figure><video src="vid/idle-dance.mp4" autoplay loop muted playsinline></video><figcaption>Idle dance (green is removed in the game)</figcaption></figure>
+  <figure><video src="vid/bonus.mp4" autoplay loop muted playsinline></video><figcaption>Bonus card throw</figcaption></figure>
+  <figure><video src="vid/spin.mp4" autoplay loop muted playsinline></video><figcaption>Turning the wheel</figcaption></figure>
+  <figure><video src="vid/win-mega.mp4" autoplay loop muted playsinline></video><figcaption>Mega Win</figcaption></figure>
+  <figure><img src="img/femhost.jpg" alt="Host and badge"><figcaption>Host and badge ideas</figcaption></figure>
+  <figure><img src="img/winstudies.jpg" alt="Win screen studies"><figcaption>Win screen studies</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band seg" id="s6"><div class="wrap">
+ <span class="num">6 · Background study</span><h2>From Manila postcards to one studio stage</h2>
+ <div class="when">Dec 8, 11:50 PM – Dec 9, 12:00 AM · Dec 9, 4:15 – 6:30 PM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>First: Luneta, Boracay, kalye and Manila Bay, with outfits to match.</li>
+   <li>Final: a bright game-show stage with banderitas, a sun arch and a crowd.</li>
+   <li>Split into layers, so the lights and crowd move with the game.</li>
+   <li>Free spins turn the stage gold.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li><q>Experiment with color but keep reels highlighted.</q></li>
+   <li>The host must stand out but belong to the same game.</li>
+   <li>He drew his own stage study to guide it.</li></ul></div>
+ </div></div>
+ <div class="gal">
+  <figure class="wide"><img src="img/b23.jpg" alt="Location backgrounds"><figcaption>Luneta, Boracay, Kalye, Manila Bay</figcaption></figure>
+  <figure class="wide"><img src="img/b24.jpg" alt="Outfits per place"><figcaption>Outfits per place</figcaption></figure>
+  <figure><img src="img/bg-study.jpg" alt="Josh's stage study"><figcaption>Josh's stage study</figcaption></figure>
+  <figure><img src="img/bf1.jpg" alt="Stage layer"><figcaption>Stage layer</figcaption></figure>
+  <figure><img src="img/bf2.jpg" alt="Crowd layer"><figcaption>Crowd layer</figcaption></figure>
+  <figure><img src="img/bf3.jpg" alt="Floor layer"><figcaption>Floor layer</figcaption></figure>
+  <figure><img src="img/bh1.jpg" alt="Final target mockup"><figcaption>Final target mockup</figcaption></figure>
+  <figure><img src="img/bgexp.jpg" alt="Backgrounds overview"><figcaption>Backgrounds overview</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band seg" id="s7"><div class="wrap">
+ <span class="num">7 · Mechanics update</span><h2>Add what players cheer for, keep payouts fair</h2>
+ <div class="when">Dec 8, ~8:15 PM – Dec 9, 3:30 AM · Dec 10, 4:16 AM</div>
+ <div class="cols"><div>
+  <table><thead><tr><th>Feature</th><th>What it does</th></tr></thead><tbody>
+   <tr><td>Buy Bonus</td><td>Pay to jump straight into free spins</td></tr>
+   <tr><td>Gold to Wild</td><td>A winning gold symbol becomes a Wild</td></tr>
+   <tr><td>Wild Spread</td><td>A Wild turns nearby symbols Wild, as in Super Ace Hula</td></tr>
+   <tr><td>Winners ticker</td><td>Shows recent big wins at the top</td></tr>
+   <tr><td>Host multiplier</td><td>The host tosses the multiplier onto the win</td></tr>
+   <tr><td>Scatter build-up</td><td>A gold glow while the third scatter may land</td></tr>
+  </tbody></table>
+  <p class="note">After each feature was added, payouts were re-balanced and re-tested.</p>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li>Add, then re-balance: he chose <q>add on and rebalance</q>.</li>
+   <li>He set the Buy Bonus bet list himself.</li>
+   <li>Big moments must be easy to see: the Wild shakes, flies and lands with a pop.</li></ul></div>
+ </div></div>
+ <div class="gal">
+  <figure><video src="vid/final-play.mp4" controls muted playsinline preload="metadata"></video><figcaption>Our build: Wild Spread, then a win</figcaption></figure>
+  <figure><video src="vid/fs-intro.mp4" autoplay loop muted playsinline></video><figcaption>Free spins intro</figcaption></figure>
+  <figure><img src="img/fsintro.jpg" alt="Scatter to free spins"><figcaption>Scatter to free spins</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band seg" id="s8"><div class="wrap">
+ <span class="num">8 · Sound</span><h2>A fiesta band and a Tagalog host voice</h2>
+ <div class="when">Dec 10, 12:18 – ~5:40 AM</div>
+ <div class="cols"><div>
+  <ul>
+   <li>Two music loops: normal play and a faster free-spins track with claps and shouts.</li>
+   <li>24 sound effects: coins, multiplier level-up, a whistle on the third scatter, win stings.</li>
+   <li>Tagalog host lines: <q>Tara na at mag-scatter!</q>, <q>Aba bongga!</q>, <q>Taasan pa natin!</q></li>
+   <li>11 rounds of listening and fixing. The first round cost about $0.15.</li>
+  </ul>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li><q>Less bass, Filipino, happy trumpets, modern.</q></li>
+   <li>A multiplier going up should feel like levelling up.</li>
+   <li>Check if it can be done, and what it costs, before making anything.</li></ul></div>
+ </div></div>
+</div></section>
+
+<section class="band seg" id="s9"><div class="wrap">
+ <span class="num">9 · Optimization</span><h2>Smooth on cheap phones, not just on a PC</h2>
+ <div class="when">Dec 10, 5:55 – 8:35 AM · again 12:03 – 6:17 PM</div>
+ <div class="cols"><div>
+  <table><thead><tr><th>Fix</th><th>Result</th></tr></thead><tbody>
+   <tr><td>Smaller video files</td><td class="n">63 MB → 3.9 MB</td></tr>
+   <tr><td>Draw still parts once</td><td class="n">about ⅓ less work</td></tr>
+   <tr><td>iPhone win screens as one clip</td><td class="n">no more blank screens</td></tr>
+   <tr><td>Load all sound before start</td><td class="n">no waiting in game</td></tr>
+  </tbody></table>
+  <p class="note">Tested on Josh's iPhone 12, iPhone 15 and Infinix Flip.</p>
+ </div><div>
+  <div class="mind"><h3>Josh's thinking</h3><ul>
+   <li><q>Make it run on low-end phones</q>, <q>without lowering quality.</q></li>
+   <li>Find what costs the most before fixing it.</li>
+   <li>Speed beats flair: the spin button went back to a still image.</li>
+   <li>Result: the iPhone 12 runs smoothly (Dec 10, 5:38 PM).</li></ul></div>
+ </div></div>
+ <div class="gal">
+  <figure><video src="vid/you-have-won.mp4" autoplay loop muted playsinline></video><figcaption>"You Have Won" screen</figcaption></figure>
+  <figure><img src="img/build-base.jpg" alt="Base game"><figcaption>Base game</figcaption></figure>
+  <figure><img src="img/build-fs.jpg" alt="Free spins"><figcaption>Free spins</figcaption></figure>
+  <figure><img src="img/splash.jpg" alt="Loading screen"><figcaption>Loading screen</figcaption></figure>
+ </div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Source: the project's request log and notes. Times are Manila (UTC+8). Quotes are Josh's words. Costs are estimates.</p></div></footer>
+<div id="lb" role="dialog" aria-label="Image preview"><img alt=""></div>
+<script>{
+const S=[['Market research','#1d2b9a',[[1,2.9]]],['Themes','#7b3fe4',[[3.1,4.2],[40.4,40.8]]],['Grey box prototype','#555b80',[[3.5,19],[21.5,22.8]]],['Early characters','#e07a00',[[20,30.1]]],['Mascot study','#e63995',[[30.5,46],[56.7,58]]],['Background study','#0a8f6a',[[27.8,28.1],[44.2,46.5]]],['Mechanics','#c99700',[[24.2,31.5],[56.2,56.5]]],['Sound','#0a7fc2',[[52.3,57.7]]],['Optimization','#e63946',[[57.9,60.6],[64,70.3]]]];
+const T=91,O=20,pc=h=>((h+O)/T*100).toFixed(2)+'%';
+const days=[[-20,'Dec 7'],[4,'Dec 8'],[28,'Dec 9'],[52,'Dec 10']];
+let h='<div class="days"><span></span><div class="ticks">'+days.map(d=>`<i style="left:${pc(d[0])}">${d[1]}</i>`).join('')+'</div></div>';
+h+=S.map((s,i)=>`<div class="lane"><span>${i<9?(i+1)+' · ':''}${s[0]}</span><div class="track">${s[2].map(r=>`<b class="bar" style="--c:${s[1]};left:${pc(r[0])};width:${(Math.max(r[1]-r[0],.4)/T*100).toFixed(2)}%" title="${s[0]}"></b>`).join('')}</div></div>`).join('');
+document.getElementById('tlbox').innerHTML=h;
+const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.addEventListener('click',e=>{const t=e.target;if(t.tagName==='IMG'&&t.closest('figure')){li.src=t.src;li.alt=t.alt;lb.style.display='flex'}else if(t.closest('#lb'))lb.style.display='none'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.style.display='none'});
+const nv=document.querySelector('nav.scroll'),nl=[...nv.querySelectorAll('a')];
+const setH=()=>{const a=nl[0].getBoundingClientRect(),b=nl[nl.length-1].getBoundingClientRect();nv.style.setProperty('--h',(b.top-a.top)+'px')};setH();addEventListener('resize',setH);
+const secs=nl.map(a=>document.querySelector(a.getAttribute('href')));let lock=0;
+const mark=k=>nl.forEach((a,n)=>a.classList.toggle('on',n===k));
+const spy=()=>{if(Date.now()<lock)return;let k=0;secs.forEach((t,n)=>{if(t&&t.getBoundingClientRect().top<=140)k=n});if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)k=secs.length-1;mark(k)};
+addEventListener('scroll',spy,{passive:true});spy();
+nl.forEach((a,n)=>a.addEventListener('click',()=>{mark(n);lock=Date.now()+2500}));
+addEventListener('scrollend',()=>{lock=0;spy()});
+}</script>
+</body></html>
